@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>後中有機試劑單字卡</title>
+
+  <!-- PWA & iOS 主畫面獨立 App 設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="有機試劑卡" />
+  <meta name="theme-color" content="#059669" />
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <!-- 嵌入式 SVG 圖示 (加入主畫面時呈現類似單字卡堆疊的質感圖示) -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%23047857'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cg transform='translate(28, 38) rotate(-8 62 52)'%3E%3Crect width='124' height='104' rx='18' fill='%230f172a' opacity='0.85'/%3E%3C/g%3E%3Cg transform='translate(28, 42)'%3E%3Crect width='124' height='98' rx='18' fill='%23ffffff'/%3E%3Crect x='16' y='20' width='68' height='14' rx='7' fill='%231e293b'/%3E%3Ccircle cx='99' cy='27' r='7' fill='%2310b981'/%3E%3Crect x='16' y='46' width='92' height='6' rx='3' fill='%23cbd5e1'/%3E%3Crect x='16' y='58' width='64' height='6' rx='3' fill='%23cbd5e1'/%3E%3Crect x='16' y='74' width='19' height='9' rx='4' fill='%23f87171'/%3E%3Crect x='40' y='74' width='19' height='9' rx='4' fill='%23fb923c'/%3E%3Crect x='64' y='74' width='19' height='9' rx='4' fill='%2334d399'/%3E%3Crect x='88' y='74' width='19' height='9' rx='4' fill='%2360a5fa'/%3E%3C/g%3E%3C/svg%3E" />
+
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            emerald: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 3D 翻牌動畫核心樣式 */
+    .perspective-1200 {
+      perspective: 1200px;
+    }
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.75rem;
+    }
+    .card-back {
+      transform: rotateY(180deg);
+    }
+    /* 隱藏捲軸但維持滑動功能 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* 避免手機雙擊放大與選取干擾 */
+    body {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    /* 卡片背面平滑捲動 */
+    .card-scroll {
+      -webkit-overflow-scrolling: touch;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-emerald-200 selection:text-emerald-900">
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-sm shadow-emerald-600/20 shrink-0">
+          <!-- 分子六員環 SVG 圖示 -->
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 20 7 20 17 12 22 4 17 4 7 12 2"></polygon>
+            <circle cx="12" cy="12" r="4"></circle>
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">後中有機試劑卡</h1>
+          <p class="text-[11px] text-emerald-700 font-medium leading-tight">學士後中醫 · 98 筆高頻縮寫與試劑</p>
+        </div>
+      </div>
+
+      <!-- 模式切換按鈕 -->
+      <div class="flex items-center bg-slate-100 p-1 rounded-xl shrink-0">
+        <button id="tab-study" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-emerald-700 shadow-sm">
+          翻牌背誦
+        </button>
+        <button id="tab-manage" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-500 hover:text-slate-700">
+          管理題庫
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 py-4 sm:py-6 flex flex-col">
+
+    <!-- ==================== 翻牌背誦模式 ==================== -->
+    <section id="view-study" class="flex-1 flex flex-col">
+      <!-- 分類篩選膠囊 -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-3">
+        <button data-cat="ALL" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm">
+          全部 (<span id="count-all">0</span>)
+        </button>
+        <button data-cat="取代基、保護基與離去基" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-white text-slate-600 border border-slate-200 hover:border-emerald-300">
+          取代/保護/離去基 (<span id="count-sub">0</span>)
+        </button>
+        <button data-cat="官能基與反應試劑" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-white text-slate-600 border border-slate-200 hover:border-emerald-300">
+          官能基與試劑 (<span id="count-reag">0</span>)
+        </button>
+        <button data-cat="REVIEW" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-white text-amber-600 border border-amber-200 hover:border-amber-400">
+          待複習 (<span id="count-review">0</span>)
+        </button>
+      </div>
+
+      <!-- 進度條與資訊列 -->
+      <div class="mb-4">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-1.5">
+          <span>卡片進度：<strong id="progress-text" class="text-slate-800">1 / 98</strong></span>
+          <span>熟練度：<strong id="mastered-text" class="text-emerald-600">0</strong> 已熟練</span>
+        </div>
+        <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-300" style="width: 1%;"></div>
+        </div>
+      </div>
+
+      <!-- 空狀態提示 -->
+      <div id="study-empty" class="hidden flex-1 flex-col items-center justify-center bg-white rounded-3xl border border-dashed border-slate-300 p-10 text-center my-4">
+        <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3 text-2xl">🎉</div>
+        <h3 class="text-lg font-bold text-slate-800 mb-1">這個分類目前沒有卡片</h3>
+        <p class="text-sm text-slate-500 mb-4">切換到其他分類，或前往「管理題庫」新增單字卡。</p>
+        <button onclick="setCategory('ALL')" class="px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-semibold hover:bg-emerald-700 transition">
+          回到全部卡片
+        </button>
+      </div>
+
+      <!-- 3D 翻牌主卡片 -->
+      <div id="card-container" class="perspective-1200 w-full h-[430px] sm:h-[460px] mb-5 select-none cursor-pointer">
+        <div id="flashcard" class="card-inner">
+          <!-- 正面：縮寫與分類標籤 -->
+          <div class="card-face bg-white shadow-lg shadow-slate-200/70 border border-slate-100 flex flex-col justify-between p-6 sm:p-8">
+            <div class="flex items-center justify-between gap-2">
+              <span id="front-category" class="px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">
+                取代基、保護基與離去基
+              </span>
+              <span id="front-status-badge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">
+                ✓ 已熟練
+              </span>
+            </div>
+
+            <div class="flex-1 flex flex-col items-center justify-center text-center px-2">
+              <div class="text-xs font-medium text-slate-400 tracking-widest uppercase mb-3">試劑 / 官能基縮寫</div>
+              <div id="front-abbr" class="text-4xl sm:text-6xl font-extrabold text-slate-900 tracking-tight break-words max-w-full leading-tight">
+                Me
+              </div>
+              <div class="mt-6 flex items-center gap-1.5 text-xs text-slate-400 font-medium">
+                <svg class="w-4 h-4 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5"/>
+                </svg>
+                點擊卡片翻面（或按空白鍵）
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs text-slate-400 border-t border-slate-100 pt-3">
+              <span id="front-index">#01</span>
+              <span>左右滑動或方向鍵切換</span>
+            </div>
+          </div>
+
+          <!-- 背面：三排詳細資訊 -->
+          <div class="card-face card-back bg-white shadow-lg shadow-emerald-900/10 border-2 border-emerald-500/20 flex flex-col overflow-hidden">
+            <!-- 背面頂部標題條 -->
+            <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="back-abbr" class="text-xl font-extrabold truncate">Me</span>
+                <span id="back-category" class="text-[11px] bg-white/20 px-2 py-0.5 rounded-full truncate hidden sm:inline">取代基</span>
+              </div>
+              <span class="text-[11px] text-emerald-100 font-medium shrink-0">點此翻回正面</span>
+            </div>
+
+            <!-- 背面三排內容（可獨立捲動） -->
+            <div class="flex-1 overflow-y-auto card-scroll p-5 space-y-3.5">
+              <!-- 第一排：IUPAC 學名 / 別稱 -->
+              <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-100">
+                <div class="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 uppercase tracking-wider mb-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  1. IUPAC 學名 / 別稱
+                </div>
+                <p id="back-name" class="text-sm sm:text-base font-bold text-slate-900 leading-relaxed">
+                  Methyl (甲基)
+                </p>
+              </div>
+
+              <!-- 第二排：主要用途與反應轉換 -->
+              <div class="bg-teal-50/60 rounded-2xl p-3.5 border border-teal-100">
+                <div class="flex items-center gap-1.5 text-[11px] font-bold text-teal-700 uppercase tracking-wider mb-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
+                  2. 主要用途與反應轉換
+                </div>
+                <p id="back-usage" class="text-sm text-slate-700 leading-relaxed">
+                  常見烷基取代基、電子給予基 (EDG)；常作酯化或醚化保護 (-OMe)
+                </p>
+              </div>
+
+              <!-- 第三排：相關人名反應 / 後中考點 -->
+              <div class="bg-amber-50/70 rounded-2xl p-3.5 border border-amber-200/70">
+                <div class="flex items-center gap-1.5 text-[11px] font-bold text-amber-700 uppercase tracking-wider mb-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                  3. 相關人名反應 / 後中考點
+                </div>
+                <p id="back-reaction" class="text-sm font-medium text-slate-800 leading-relaxed">
+                  Williamson Ether Synthesis、Friedel-Crafts Alkylation
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部操作控制列 -->
+      <div class="grid grid-cols-4 gap-2 sm:gap-3 mt-auto">
+        <button id="btn-prev" class="flex flex-col sm:flex-row items-center justify-center gap-1 py-3 px-2 rounded-2xl bg-white border border-slate-200 text-slate-700 font-semibold text-xs sm:text-sm shadow-sm active:scale-95 transition hover:border-emerald-300">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>上一張</span>
+        </button>
+
+        <button id="btn-shuffle" class="flex flex-col sm:flex-row items-center justify-center gap-1 py-3 px-2 rounded-2xl bg-white border border-slate-200 text-slate-700 font-semibold text-xs sm:text-sm shadow-sm active:scale-95 transition hover:border-emerald-300">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+          <span>隨機洗牌</span>
+        </button>
+
+        <button id="btn-toggle-master" class="flex flex-col sm:flex-row items-center justify-center gap-1 py-3 px-2 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 font-semibold text-xs sm:text-sm shadow-sm active:scale-95 transition">
+          <svg id="icon-master" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span id="text-master">標記熟練</span>
+        </button>
+
+        <button id="btn-next" class="flex flex-col sm:flex-row items-center justify-center gap-1 py-3 px-2 rounded-2xl bg-emerald-600 text-white font-semibold text-xs sm:text-sm shadow-md shadow-emerald-600/20 active:scale-95 transition hover:bg-emerald-700">
+          <span>下一張</span>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 管理與編輯題庫模式 ==================== -->
+    <section id="view-manage" class="hidden flex-1 flex-col">
+      <!-- 搜尋與操作列 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-4 space-y-3">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="search-input" type="text" placeholder="搜尋縮寫、IUPAC 名稱、用途或人名反應..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-open-add" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition active:scale-95">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            新增試劑卡
+          </button>
+          <button id="btn-export" class="px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold transition">
+            匯出 JSON
+          </button>
+          <label class="px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer">
+            匯入 JSON
+            <input id="input-import" type="file" accept=".json" class="hidden" />
+          </label>
+          <button id="btn-reset-data" class="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs sm:text-sm font-semibold transition ml-auto">
+            還原預設
+          </button>
+        </div>
+      </div>
+
+      <!-- 卡片列表 -->
+      <div id="manage-list" class="space-y-2.5 pb-8">
+        <!-- JS 動態產生 -->
+      </div>
+    </section>
+  </main>
+
+  <!-- 新增 / 編輯 單字卡 Modal -->
+  <div id="modal-editor" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h2 id="modal-title" class="text-lg font-bold text-slate-900">新增試劑卡片</h2>
+        <button id="btn-close-modal" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">✕</button>
+      </div>
+
+      <form id="editor-form" class="p-5 space-y-4 overflow-y-auto">
+        <input type="hidden" id="edit-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">縮寫 (標題) *</label>
+            <input id="edit-abbr" type="text" required placeholder="例如：DIBAL-H" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">分類 *</label>
+            <select id="edit-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="取代基、保護基與離去基">取代基、保護基與離去基</option>
+              <option value="官能基與反應試劑">官能基與反應試劑</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">第一排：IUPAC 學名 / 別稱 *</label>
+          <input id="edit-name" type="text" required placeholder="例如：Diisobutylaluminum hydride (二異丁基氫化鋁)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">第二排：主要用途與反應轉換 *</label>
+          <textarea id="edit-usage" rows="3" required placeholder="描述官能基轉換、保護基、氧化還原或溶劑特性..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">第三排：相關人名反應 / 後中考點</label>
+          <textarea id="edit-reaction" rows="2" placeholder="例如：酯/腈低溫選擇性還原成醛（後中超高頻考點！）" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="btn-cancel-modal" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-sm font-semibold hover:bg-slate-200 transition">取消</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 shadow-sm transition">儲存卡片</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 自訂確認對話框（取代 confirm()） -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center">
+      <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3 text-xl font-bold">!</div>
+      <h3 id="confirm-title" class="text-base font-bold text-slate-900 mb-1">確定執行？</h3>
+      <p id="confirm-msg" class="text-sm text-slate-500 mb-5">此操作無法復原。</p>
+      <div class="flex gap-2 justify-center">
+        <button id="btn-confirm-cancel" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200 transition">取消</button>
+        <button id="btn-confirm-ok" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 transition">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 輕量訊息提示（取代 alert()） -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+    <div id="toast-text" class="px-4 py-2.5 rounded-full bg-slate-900/90 text-white text-xs sm:text-sm font-medium shadow-lg whitespace-nowrap">
+      已儲存
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. 內建 98 筆高元有機化學講義預設題庫
+    // =========================================================
+    const STORAGE_KEY = 'postbac_cm_organic_flashcards_v1';
+    const CAT_SUB = '取代基、保護基與離去基';
+    const CAT_REAG = '官能基與反應試劑';
+
+    const DEFAULT_CARDS = [
+      // Category: 取代基、保護基與離去基 (1-31)
+      { id: 1, category: CAT_SUB, abbr: 'Me', name: 'Methyl (甲基)', usage: '常見烷基取代基、電子給予基 (EDG)；常作酯化或醚化保護 (-OMe)', reaction: 'Williamson Ether Synthesis、Friedel-Crafts Alkylation', mastered: false },
+      { id: 2, category: CAT_SUB, abbr: 'Et', name: 'Ethyl (乙基)', usage: '常見烷基取代基；乙氧基 (-OEt) 可作酯或醚基團', reaction: 'Williamson Ether Synthesis、Claisen Condensation', mastered: false },
+      { id: 3, category: CAT_SUB, abbr: 'Pr', name: 'Propyl / n-Propyl (正丙基)', usage: '直鏈三碳烷基取代基', reaction: 'Friedel-Crafts Alkylation (注意：易重排成 isopropyl)', mastered: false },
+      { id: 4, category: CAT_SUB, abbr: 'i-Pr', name: 'iso-Propyl (異丙基)', usage: '具立體障礙的二級烷基取代基；常出現在鹼 (LDA) 或還原劑 (i-Bu2AlH) 結構中', reaction: 'Friedel-Crafts Alkylation (重排產物)', mastered: false },
+      { id: 5, category: CAT_SUB, abbr: 'n-Bu', name: 'n-Butyl (正丁基)', usage: '直鏈四碳烷基取代基；n-BuLi 為強鹼與親核試劑', reaction: 'Wittig Reaction (製備 Ylide)、強鹼去質子化', mastered: false },
+      { id: 6, category: CAT_SUB, abbr: 'i-Bu', name: 'iso-Butyl (異丁基)', usage: '分支四碳烷基取代基', reaction: 'DIBAL-H 結構組成', mastered: false },
+      { id: 7, category: CAT_SUB, abbr: 's-Bu', name: 'sec-Butyl (二級丁基)', usage: '二級碳鍵結之丁基取代基；s-BuLi 為強鹼', reaction: 'L-Selectride 結構組成', mastered: false },
+      { id: 8, category: CAT_SUB, abbr: 't-Bu', name: 'tert-Butyl (三級丁基)', usage: '極大立體障礙烷基；常作酸敏感保護基 (酯類/醚類) 或鹼 (t-BuOK)', reaction: 'E2 消除反應 (Hofmann 產物)、Friedel-Crafts Alkylation (無重排)', mastered: false },
+      { id: 9, category: CAT_SUB, abbr: 'Amyl', name: 'n-Amyl / Pentyl (正戊基)', usage: '直鏈五碳烷基取代基', reaction: '一般烷類取代基命題', mastered: false },
+      { id: 10, category: CAT_SUB, abbr: 'i-Amy', name: 'iso-Amyl / Isopentyl (異戊基)', usage: '分支五碳烷基取代基', reaction: '異戊二烯 (Isoprene) 衍生物相關', mastered: false },
+      { id: 11, category: CAT_SUB, abbr: 'Sia / (Sia)2BH', name: 'Sec iso-Amyl / Disiamylborane (二異戊基硼烷)', usage: '高立體障礙硼烷；對末端烯烴/炔烴進行立體選擇性「反馬氏」硼氫化氧化', reaction: 'Hydroboration-Oxidation (炔烴還原成醛/酮)', mastered: false },
+      { id: 12, category: CAT_SUB, abbr: 'c-Hx', name: 'Cyclohexyl (環己基)', usage: '環狀六碳烷基取代基；常出現在 DCC 脫水劑中', reaction: '環己烷構型分析 (Chair conformation)、DCC 偶聯', mastered: false },
+      { id: 13, category: CAT_SUB, abbr: 'Ph (φ) or Ar', name: 'Phenyl / Aryl (苯基 / 芳基)', usage: '芳香環取代基；具共振穩定碳陽離子/自由基/碳陰離子能力', reaction: 'Friedel-Crafts 反應、Wittig Reaction (Ph3P)', mastered: false },
+      { id: 14, category: CAT_SUB, abbr: 'Bn', name: 'Benzyl (苄基)', usage: '醇與酚的保護基 (生成 Benzyl ether)；對酸鹼穩定，可用催化氫化 (H2/Pd-C) 脫除', reaction: 'Williamson Ether Synthesis (保護醇類)、催化氫解', mastered: false },
+      { id: 15, category: CAT_SUB, abbr: 'Bz', name: 'Benzoyl (苯甲醯基)', usage: '醇或胺的醯基化保護基 (生成 Benzoate/Benzamide)；可由 BzCl 導入，鹼性水解脫除', reaction: 'Schotten-Baumann Reaction (苯甲醯化)', mastered: false },
+      { id: 16, category: CAT_SUB, abbr: 'Ac', name: 'Acetyl (乙醯基)', usage: '醇/酚/胺的保護基 (生成 Acetate/Acetamide)；降低苯胺活化度以利單取代', reaction: 'Friedel-Crafts Acylation、Acetylation (Ac2O)', mastered: false },
+      { id: 17, category: CAT_SUB, abbr: 'Allyl', name: 'Allyl (烯丙基)', usage: '醇的保護基或反應基團；烯丙位碳陽離子/自由基具共振穩定性', reaction: 'Claisen Rearrangement (Sigmatropic [3,3])', mastered: false },
+      { id: 18, category: CAT_SUB, abbr: 'Bs', name: 'p-Bromobenzenesulfonyl / Brosyl (對溴苯磺醯基)', usage: '極佳離去基 (-OBs)，將難離去的 -OH 轉為好離去基', reaction: 'SN2 反應 (構型翻轉)、Solvolysis (溶劑解)', mastered: false },
+      { id: 19, category: CAT_SUB, abbr: 'Ms', name: 'Methanesulfonyl / Mesyl (甲磺醯基)', usage: '極佳離去基 (-OMs)，透過 MsCl 將醇轉成好離去基', reaction: 'SN2 / E2 反應', mastered: false },
+      { id: 20, category: CAT_SUB, abbr: 'Ns', name: '2- or 4-Nitrobenzenesulfonyl / Nosyl (硝基苯磺醯基)', usage: '極佳離去基 (-ONs) 與一級/二級胺的保護基', reaction: 'Mitsunobu 變化反應、Fukuyama 胺合成', mastered: false },
+      { id: 21, category: CAT_SUB, abbr: 'Tf', name: 'Trifluoromethanesulfonyl / Triflyl (三氟甲磺醯基)', usage: '超強離去基 (-OTf)，比 Ts/Ms/Bs 更易離去，可促成乙烯基/芳基碳陽離子反應', reaction: 'Suzuki / Stille / Heck 偶聯反應 (作為親電體)', mastered: false },
+      { id: 22, category: CAT_SUB, abbr: 'Ts', name: 'p-Toluenesulfonyl / Tosyl (對甲苯磺醯基)', usage: '後中超高頻離去基 (-OTs)；將醇 (-OH) 轉成極佳離去基，保留構型導入，再做 SN2 翻轉', reaction: 'SN2 反應、Pinacol / 鄰基參與反應', mastered: false },
+      { id: 23, category: CAT_SUB, abbr: 'THP', name: 'Tetrahydropyranyl (四氫吡喃基)', usage: '醇的縮醛型保護基 (由 DHP + H+ 導入)；耐強鹼/Grignard/還原劑，稀酸下脫保護', reaction: 'Grignard 反應保護基、縮醛形成與水解', mastered: false },
+      { id: 24, category: CAT_SUB, abbr: 'TM(E)S / TMS', name: 'Trimethyl(ethyl)silyl / Tetramethylsilane (三甲基矽基 / 四甲基矽烷)', usage: '(1) 保護基：保護醇類 (-OH) 轉為矽醚 (2) 基準物：1H/13C NMR 化學位移 δ = 0 ppm 標準品', reaction: '矽醚保護 (TBAF 或 H3O+ 脫保護)、NMR 光譜判讀', mastered: false },
+      { id: 25, category: CAT_SUB, abbr: 'TBS / TBDMS', name: 'tert-Butyldimethylsilyl (三級丁基二甲基矽基)', usage: '常用醇類保護基；比 TMS 穩定許多 (耐一般弱酸/鹼)，可用 F- (TBAF) 選擇性脫除', reaction: '多步有機合成保護策略 (F- 脫保護)', mastered: false },
+      { id: 26, category: CAT_SUB, abbr: 'TIPS', name: 'Triisopropylsilyl (三異丙基矽基)', usage: '高立體障礙矽基保護基；可選擇性保護立體障礙較小的一級醇，不影響二級醇', reaction: '選擇性醇類保護、TBAF 脫保護', mastered: false },
+      { id: 27, category: CAT_SUB, abbr: 'MOM', name: 'Methoxymethyl (甲氧基甲基)', usage: '醇與酚的縮醛型保護基 (MOMCl + 鹼導入)；耐鹼，酸性條件下脫保護', reaction: '複雜分子全合成保護基', mastered: false },
+      { id: 28, category: CAT_SUB, abbr: 'MEM', name: 'Methoxyethoxymethyl (甲氧基乙氧基甲基)', usage: '醇類保護基 (MEMCl 導入)；可在溫和路易士酸 (如 ZnBr2) 下脫保護', reaction: '醇類保護基策略', mastered: false },
+      { id: 29, category: CAT_SUB, abbr: 'Cbz / Z', name: 'Carboxybenzyl (苄氧羰基)', usage: '胺基酸的胺基 (-NH2) 保護基；可用 H2/Pd-C 催化氫解脫除，對多數酸鹼穩定', reaction: 'Peptide 胜肽合成 (固相/液相)、Boc/Cbz 正交保護', mastered: false },
+      { id: 30, category: CAT_SUB, abbr: 't-Boc', name: 'tert-Butyloxycarbonyl (三級丁氧羰基)', usage: '胺基酸的胺基 (-NH2) 保護基；可用強酸 (TFA 或 HCl) 脫保護', reaction: 'Peptide 胜肽合成 (Merrifield 固相合成)', mastered: false },
+      { id: 31, category: CAT_SUB, abbr: 'Fmoc', name: '9-Fluorenylmethoxycarbonyl (芴甲氧羰基)', usage: '胺基酸的胺基 (-NH2) 保護基；可用弱鹼 (Piperidine 哌啶) 進行 E1cb 消除脫保護', reaction: 'Peptide 固相胜肽合成 (Fmoc 策略，耐酸)', mastered: false },
+
+      // Category: 官能基與反應試劑 (32-98)
+      { id: 32, category: CAT_REAG, abbr: 'Ac2O', name: 'Acetic anhydride (乙酸酐)', usage: '乙醯化試劑：將醇 (-OH) 轉成酯、胺 (-NH2) 轉成醯胺；比乙醯氯溫和', reaction: 'Aspirin 合成、Friedel-Crafts Acylation、Perkin 反應', mastered: false },
+      { id: 33, category: CAT_REAG, abbr: 'Acac', name: 'Acetylacetone / Acetylacetonate (乙醯丙酮)', usage: '雙齒配位基 (Bidentate ligand)，可與金屬離子螯合；亦可探討烯醇 (Enol) 互變異構', reaction: 'Keto-Enol Tautomerism (氫鍵穩定烯醇式)', mastered: false },
+      { id: 34, category: CAT_REAG, abbr: 'AIBN', name: 'Azoisobutyronitrile (偶氮二異丁腈)', usage: '自由基引發劑 (受熱分解放出 N2 產生自由基)', reaction: '自由基聚合反應、Wohl-Ziegler 烯丙位溴化 (NBS+AIBN)', mastered: false },
+      { id: 35, category: CAT_REAG, abbr: '9-BBN', name: '9-Borabicyclo[3.3.1]nonane', usage: '高立體障礙硼烷；用於烯烴反馬氏硼氫化反應 (Hydroboration)，立體選擇性極佳', reaction: 'Hydroboration-Oxidation、Suzuki Coupling', mastered: false },
+      { id: 36, category: CAT_REAG, abbr: 'BHA', name: 'Butylated hydroxyanisole (丁基羥基苯甲醚)', usage: '自由基終止劑 / 抗氧化劑 (食品添加物與油脂保存)', reaction: '自由基抑制機制 (形成穩定苯氧自由基)', mastered: false },
+      { id: 37, category: CAT_REAG, abbr: 'BHT', name: 'Butylated hydroxytoluene (二丁基羥基甲苯)', usage: '自由基終止劑 / 抗氧化劑，兩個 t-Bu 造成立體障礙防止過氧化', reaction: '自由基鏈終止反應', mastered: false },
+      { id: 38, category: CAT_REAG, abbr: 'Boc2O', name: 'Di-tert-butyl dicarbonate (二碳酸二三級丁酯 / Boc 酐)', usage: '導入 Boc 保護基的試劑；將胺基 (-NH2) 轉成 -NHBoc', reaction: '胜肽合成、胺基保護', mastered: false },
+      { id: 39, category: CAT_REAG, abbr: 'BPA', name: 'Bisphenol A (雙酚A)', usage: '高分子聚合物單體；用於合成聚碳酸酯 (PC) 與環氧樹脂 (Epoxy resin)', reaction: '縮合聚合反應', mastered: false },
+      { id: 40, category: CAT_REAG, abbr: 'BsCl', name: 'p-Bromobenzenesulfonyl chloride (對溴苯磺醯氯)', usage: '將醇 (-OH) 轉化為好離去基 (-OBs，Brosylate)', reaction: 'SN2 置換反應', mastered: false },
+      { id: 41, category: CAT_REAG, abbr: 'CPL', name: 'ε-Caprolactam (ε-己內醯胺)', usage: '開環聚合單體，用於合成耐綸-6 (Nylon-6)', reaction: 'Beckmann Rearrangement (環己酮肟重排產物)', mastered: false },
+      { id: 42, category: CAT_REAG, abbr: 'Cbz-Cl / Z-Cl', name: 'Benzyl chloroformate (氯甲酸苄酯)', usage: '導入 Cbz 保護基的試劑；將胺基 (-NH2) 轉為 -NHCbz', reaction: '胜肽合成胺基保護', mastered: false },
+      { id: 43, category: CAT_REAG, abbr: 'DBN', name: '1,5-Diazabicyclo[4.3.0]non-5-ene', usage: '非親核性強有機鹼；專用於促進 E2 消除反應，不易發生 SN2 取代', reaction: 'E2 消除反應 (形成雙鍵)', mastered: false },
+      { id: 44, category: CAT_REAG, abbr: 'DBU', name: '1,8-Diazabicyclo[5.4.0]undec-7-ene', usage: '非親核性強有機鹼 (類似 DBN，立體障礙大)；常促成 E2 消除反應', reaction: 'E2 消除反應、Horner-Wadsworth-Emmons', mastered: false },
+      { id: 45, category: CAT_REAG, abbr: 'DCC', name: 'Dicyclohexylcarbodiimide (二環己基碳二亞胺)', usage: '脫水偶聯劑；活化羧酸 (-COOH) 與胺 (-NH2) 縮合成醯胺 (生成副產物 DCU 沉澱)', reaction: 'Peptide 胜肽鍵合成、Moffatt 氧化、Steglich 酯化', mastered: false },
+      { id: 46, category: CAT_REAG, abbr: 'DCU', name: "N,N'-Dicyclohexylurea (N,N'-二環己基脲)", usage: 'DCC 脫水偶聯反應後生成的白色不溶性沉澱副產物 (提供反應驅動力)', reaction: 'DCC 胜肽合成副產物', mastered: false },
+      { id: 47, category: CAT_REAG, abbr: 'DEAD', name: 'Diethyl azodicarboxylate (偶氮二甲酸二乙酯)', usage: '1. 將 -OH 轉成好離去基 2. 氧化劑 3. 在 Diels-Alder 中當 Dienophile', reaction: 'Mitsunobu Reaction (光延反應，構型翻轉)、Diels-Alder', mastered: false },
+      { id: 48, category: CAT_REAG, abbr: 'DHP', name: '2,3-Dihydropyran (2,3-二氫吡喃)', usage: '在酸催化下與醇 (-OH) 反應，導入 THP 保護基', reaction: 'THP 醚保護基形成', mastered: false },
+      { id: 49, category: CAT_REAG, abbr: 'DIBAL-H', name: 'Diisobutylaluminum hydride (二異丁基氫化鋁)', usage: '溫和且具立體障礙的還原劑；低溫 (-78°C) 將酯 (-COOR) 或腈 (-CN) 選擇性還原成醛 (-CHO)', reaction: '酯/腈還原成醛 (後中超高頻考點！)', mastered: false },
+      { id: 50, category: CAT_REAG, abbr: 'DMA', name: 'Dimethylacetamide (二甲基乙醯胺)', usage: '極性非質子溶劑 (Polar aprotic solvent)；有利於 SN2 反應進行', reaction: 'SN2 反應溶劑效應', mastered: false },
+      { id: 51, category: CAT_REAG, abbr: 'DMAP', name: 'N,N-Dimethylaminopyridine (4-二甲胺基吡啶)', usage: '超強親核催化劑；大幅加速醇的醯基化、酯化或矽醚保護反應', reaction: 'Steglich Esterification (DCC + DMAP)', mastered: false },
+      { id: 52, category: CAT_REAG, abbr: 'DME', name: '1,2-Dimethoxyethane (乙二醇二甲醚 / glyme)', usage: '非質子醚類溶劑，可螯合陽離子 (如 Li+ / Na+)', reaction: 'Grignard 反應、強鹼有機金屬反應溶劑', mastered: false },
+      { id: 53, category: CAT_REAG, abbr: 'DMF', name: 'Dimethylformamide (二甲基甲醯胺)', usage: '極性非質子溶劑 (Polar aprotic solvent)；有利 SN2；也參與甲醯化反應', reaction: 'SN2 反應、Vilsmeier-Haack 反應', mastered: false },
+      { id: 54, category: CAT_REAG, abbr: 'DMS', name: 'Dimethylsulfide / Me2S (二甲基硫醚)', usage: '臭氧化反應中的還原劑，還原臭氧化物得到醛/酮 (避免過度氧化)；亦為 Swern 副產物', reaction: 'Ozonolysis (臭氧化還原處理)、Swern Oxidation', mastered: false },
+      { id: 55, category: CAT_REAG, abbr: 'DMSO', name: 'Dimethylsulfoxide (二甲基亞碸)', usage: '極性非質子溶劑 (加速 SN2)；亦為溫和氧化劑', reaction: 'Swern Oxidation、Kornblum Oxidation、SN2 溶劑', mastered: false },
+      { id: 56, category: CAT_REAG, abbr: '2,4-DNP', name: '2,4-Dinitrophenylhydrazine (2,4-二硝基苯肼)', usage: '醛酮檢驗試劑 (Brady 試劑)；與醛/酮反應產生黃色至紅色結晶沉澱 (2,4-DNP 衍生物)', reaction: '官能基定性檢驗 (分辨醛酮)', mastered: false },
+      { id: 57, category: CAT_REAG, abbr: 'EtO-', name: 'Ethoxide ion (乙氧負離子)', usage: '強鹼與親核試劑；易引發 E2 消除反應或酯類縮合', reaction: 'Claisen Condensation (搭配 EtOH)、E2 消除', mastered: false },
+      { id: 58, category: CAT_REAG, abbr: 'E.G.', name: 'Ethylene glycol (乙二醇)', usage: '醛/酮的保護基 (酸催化下生成五員環縮醛/縮酮)；亦作為抗凍劑與高分子單體', reaction: '羰基保護基策略 (耐鹼與 Grignard)、Wolff-Kishner 溶劑', mastered: false },
+      { id: 59, category: CAT_REAG, abbr: 'E.O.', name: 'Ethylene oxide / Epoxide (環氧乙烷)', usage: '具高環張力三員環醚；與親核試劑開環反應可增加兩個碳 (形成一級醇)', reaction: 'Grignard + Epoxide (碳鏈增長 2C)', mastered: false },
+      { id: 60, category: CAT_REAG, abbr: 'FDNB', name: '1-Fluoro-2,4-dinitrobenzene (2,4-二硝基氟苯 / Sanger 試劑)', usage: '與胜肽 N 端胺基進行 SNAr 反應，用於鑑定蛋白質 N 端胺基酸', reaction: 'Sanger Method (N端定序，SNAr 機制)', mastered: false },
+      { id: 61, category: CAT_REAG, abbr: 'Fmoc-Cl', name: '9-Fluorenylmethylchloroformate (氯甲酸芴甲酯)', usage: '導入 Fmoc 保護基，將胺基 (-NH2) 轉成 -NHFmoc', reaction: '胜肽合成 (胺基保護)', mastered: false },
+      { id: 62, category: CAT_REAG, abbr: 'HMPT / HMPA', name: 'Hexamethylphosphoramide (六甲基磷醯胺)', usage: '極強極性非質子溶劑；能強烈溶劑化陽離子 (如 Li+)，使裸露的陰離子親核性/鹼性劇增', reaction: 'SN2 反應、LDA 烯醇化控制 (Z/E 比例)', mastered: false },
+      { id: 63, category: CAT_REAG, abbr: 'LAH', name: 'Lithium aluminum hydride / LiAlH4 (氫化鋁鋰)', usage: '超強還原劑；將醛、酮、酯、羧酸、醯氯、醯胺、腈全數還原 (不還原一般雙鍵/參鍵)', reaction: '官能基徹底還原 (不耐水/質子溶劑)', mastered: false },
+      { id: 64, category: CAT_REAG, abbr: 'L-Selectride', name: 'Lithium tri-sec-butylborohydride', usage: '極大立體障礙的選擇性還原劑；將環狀酮還原時傾向從較不擁擠側進攻 (Equatorial attack 得 Axial -OH)', reaction: '立體選擇性酮還原 (共軛 1,4-還原)', mastered: false },
+      { id: 65, category: CAT_REAG, abbr: 'LHMDS', name: 'Lithium hexamethyldisilazide (雙(三甲基矽基)胺基鋰)', usage: '極大立體障礙的非親核強鹼；常作為烯醇鹽 (Enolate) 生成劑 (偏好動力學產物)', reaction: '動力學烯醇鹽形成 (Kinetic enolate)', mastered: false },
+      { id: 66, category: CAT_REAG, abbr: 'LDA', name: 'Lithium diisopropylamide (二異丙基胺基鋰)', usage: '後中必考！超強非親核性大體積鹼；低溫 (-78°C) 下不可逆地抓去較少取代基的 α-H', reaction: '動力學烯醇鹽形成、Aldol / Alkylation', mastered: false },
+      { id: 67, category: CAT_REAG, abbr: 'mCPBA', name: 'meta-Chloroperoxybenzoic acid (間氯過氧苯甲酸)', usage: '後中必考！過氧酸氧化劑：(1) 烯烴 → 環氧化物 (Syn 加成，保留立體構型) (2) 酮 → 酯', reaction: 'Prilezhaev 環氧化、Baeyer-Villiger 氧化重排', mastered: false },
+      { id: 68, category: CAT_REAG, abbr: 'MeO-', name: 'Methoxide ion (甲氧負離子)', usage: '強鹼/親核試劑；易促成 E2/SN2 或酯類縮合反應', reaction: 'Claisen Condensation (搭配 MeOH)', mastered: false },
+      { id: 69, category: CAT_REAG, abbr: 'MEMCl', name: 'Methoxyethoxymethyl chloride', usage: '導入 MEM 保護基以保護醇 (-OH)', reaction: '醇類保護反應', mastered: false },
+      { id: 70, category: CAT_REAG, abbr: 'MMPP', name: 'Magnesium monoperoxyphthalate', usage: '水溶性較佳、較 mCPBA 溫和且安全的過氧酸氧化劑 (烯烴環氧化、Baeyer-Villiger)', reaction: '環氧化反應、Baeyer-Villiger 氧化', mastered: false },
+      { id: 71, category: CAT_REAG, abbr: 'MOMCl', name: 'Methoxymethyl chloride', usage: '導入 MOM 保護基保護醇與酚', reaction: '醇類縮醛型保護', mastered: false },
+      { id: 72, category: CAT_REAG, abbr: 'MsCl', name: 'Methanesulfonyl chloride (甲磺醯氯)', usage: '搭配鹼 (Pyridine/TEA) 將醇 (-OH) 轉變為極佳離去基 (-OMs)', reaction: 'SN2 置換、E2 消除', mastered: false },
+      { id: 73, category: CAT_REAG, abbr: 'MVK', name: 'Methyl vinyl ketone (甲基乙烯基酮)', usage: 'α,β-不飽和酮；作為極佳的 Michael Acceptor (親電體)', reaction: 'Robinson Annulation (羅賓遜環化反應：Michael + Aldol)', mastered: false },
+      { id: 74, category: CAT_REAG, abbr: 'NAD+', name: 'Nicotinamide adenine dinucleotide (菸鹼醯胺腺嘌呤二核苷酸)', usage: '生物體內的氧化劑 (輔酶)；接受氫負離子 (H-) 將醇氧化成醛/酮，自身還原成 NADH', reaction: '生物氧化還原反應', mastered: false },
+      { id: 75, category: CAT_REAG, abbr: 'NADH', name: 'Reduced NAD (還原型輔酶)', usage: '生物體內的還原劑 (相當於溫和的 NaBH4)；提供氫負離子 (H-) 將羰基還原為醇', reaction: '生物還原反應', mastered: false },
+      { id: 76, category: CAT_REAG, abbr: 'NBS / NCS', name: 'N-Bromosuccinimide / N-Chlorosuccinimide', usage: '專一性烯丙位 (Allylic) 或苯甲位 (Benzylic) 自由基溴化/氯化試劑；亦可做烯烴溴醇化', reaction: 'Wohl-Ziegler 溴化反應 (搭配光/過氧化物/AIBN)', mastered: false },
+      { id: 77, category: CAT_REAG, abbr: 'NMO', name: 'N-Methylmorpholine-N-oxide (N-甲基嗎啉氧化物)', usage: '輔助氧化劑 (Co-oxidant)；用於將四氧化鋨 (OsO4) 循環氧化再生 (只需催化量 OsO4)', reaction: 'Upjohn Dihydroxylation (OsO4/NMO 烯烴順式雙羥基化)', mastered: false },
+      { id: 78, category: CAT_REAG, abbr: 'NsCl', name: '2- or 4-Nitrobenzenesulfonyl chloride', usage: '將醇轉為好離去基 (-ONs) 或保護胺基', reaction: '胺基保護與離去基導入', mastered: false },
+      { id: 79, category: CAT_REAG, abbr: 'PCC', name: 'Pyridinium chlorochromate (氯鉻酸吡啶鹽)', usage: '溫和無水氧化劑 (無水環境 CH2Cl2)；一級醇 → 醛 (不會過氧化成酸！)、二級醇 → 酮', reaction: '醇類選擇性氧化 (後中超高頻！)', mastered: false },
+      { id: 80, category: CAT_REAG, abbr: 'PDC', name: 'Pyridinium dichromate (重鉻酸吡啶鹽)', usage: '溫和無水氧化劑；作用類似 PCC (1° 醇 → 醛；2° 醇 → 酮)；於 DMF 中會將 1° 醇氧化為酸', reaction: '醇類選擇性氧化', mastered: false },
+      { id: 81, category: CAT_REAG, abbr: 'PTSA (PTS)', name: 'para-Toluenesulfonic acid (對甲苯磺酸)', usage: '強有機酸催化劑 (常溶於有機溶劑，不含水)；催化縮醛保護、酯化、脫水反應', reaction: '縮醛保護 (Acetals)、Fischer 酯化、脫水', mastered: false },
+      { id: 82, category: CAT_REAG, abbr: 'TBSCl / TBDMSCl', name: 'tert-Butyldimethylsilyl chloride', usage: '導入 TBS 保護基，保護醇類 (-OH)', reaction: '醇類矽醚保護', mastered: false },
+      { id: 83, category: CAT_REAG, abbr: 'TfCl', name: 'Trifluoromethanesulfonyl chloride', usage: '導入超強離去基 Triflate (-OTf)', reaction: '偶聯反應前驅物製備', mastered: false },
+      { id: 84, category: CAT_REAG, abbr: 'TIPSCl', name: 'Triisopropylsilyl chloride', usage: '導入高立體障礙的 TIPS 保護基，具一級醇選擇性', reaction: '選擇性醇類保護', mastered: false },
+      { id: 85, category: CAT_REAG, abbr: 'TM(E)SCl', name: 'Trimethyl(ethyl)silyl chloride', usage: '導入 TMS (或 TES) 矽醚保護基', reaction: '醇類保護', mastered: false },
+      { id: 86, category: CAT_REAG, abbr: 'TsCl', name: 'para-Toluenesulfonyl chloride (對甲苯磺醯氯)', usage: '後中超高頻！搭配 Pyridine 將醇 (-OH) 轉成超好離去基 (-OTs)，構型保留', reaction: 'SN2 置換、E2 消除前驅物製備', mastered: false },
+      { id: 87, category: CAT_REAG, abbr: 'Py', name: 'Pyridine (吡啶)', usage: '弱鹼與極性溶劑；常與 TsCl / MsCl / Ac2O 併用中和生成的 HCl', reaction: '醯基化 / 磺醯化反應中和劑', mastered: false },
+      { id: 88, category: CAT_REAG, abbr: 'SBH', name: 'Sodium borohydride / NaBH4 (硼氫化鈉)', usage: '溫和選擇性還原劑；選擇性還原醛、酮、醯氯至醇 (不還原酯、羧酸、醯胺與烯/炔)', reaction: '選擇性羰基還原 (可在 MeOH/EtOH/H2O 中使用)', mastered: false },
+      { id: 89, category: CAT_REAG, abbr: 'Sia2BH', name: 'Bis(1,2-dimethylpropyl)borane (二異戊基硼烷)', usage: '高立體障礙硼烷；用於炔烴/烯烴之反馬氏硼氫化反應', reaction: 'Hydroboration-Oxidation (末端炔 → 醛)', mastered: false },
+      { id: 90, category: CAT_REAG, abbr: 't-BuO-', name: 'tert-Butoxide (三級丁氧負離子)', usage: '大立體障礙強鹼；引發 E2 消除反應時傾向抓立體障礙小的 β-H (Hofmann 產物)', reaction: 'E2 消除 (Hofmann Orientation 主產物)', mastered: false },
+      { id: 91, category: CAT_REAG, abbr: 'TBAF', name: 'Tetrabutylammonium fluoride (四丁基氟化銨)', usage: '矽醚保護基 (TMS, TBS, TIPS) 的專屬脫保護試劑 (提供 F- 進攻 Si)', reaction: '矽醚脫保護 (Si-O 鍵斷裂)', mastered: false },
+      { id: 92, category: CAT_REAG, abbr: 'TBME', name: 'tert-Butyl methyl ether (甲基三級丁基醚)', usage: '常用有機溶劑/萃取劑；較乙醚穩定、較不易形成危險的過氧化物', reaction: '萃取與有機反應溶劑', mastered: false },
+      { id: 93, category: CAT_REAG, abbr: 'TEA', name: 'Triethylamine (Et3N, 三乙胺)', usage: '常用非親核性有機弱鹼；中和反應中產生的酸 (如 HCl)', reaction: '醯化 / 磺醯化 / Swern Oxidation 鹼', mastered: false },
+      { id: 94, category: CAT_REAG, abbr: 'TFA', name: 'Trifluoroacetic acid (三氟乙酸)', usage: '強有機酸；專用於脫除對酸敏感的 Boc 與 t-Bu 酯/醚保護基', reaction: 'Boc 脫保護 (胜肽合成)', mastered: false },
+      { id: 95, category: CAT_REAG, abbr: 'TFAA', name: 'Trifluoroacetic anhydride (三氟乙酸酐)', usage: '強脫水劑與三氟乙醯化試劑', reaction: 'Swern 改良氧化、三氟乙醯化', mastered: false },
+      { id: 96, category: CAT_REAG, abbr: 'THF', name: 'Tetrahydrofuran (四氫呋喃)', usage: '優良極性非質子環醚溶劑；常用於 Grignard、LAH、BH3 反應 (穩定陽離子/硼烷)', reaction: 'Grignard / 硼氫化 / LAH 溶劑', mastered: false },
+      { id: 97, category: CAT_REAG, abbr: 'THP', name: 'Tetrahydropyran / oxane (四氫吡喃)', usage: '六員環醚溶劑；同時也是 THF/THP 保護基的母核結構', reaction: '縮醛保護基母核', mastered: false },
+      { id: 98, category: CAT_REAG, abbr: 'TMS', name: 'Tetramethylsilane (四甲基矽烷)', usage: 'NMR 光譜中的內部參考標準品 (化學位移 δ = 0 ppm，具高度對稱單峰)', reaction: '1H / 13C NMR 光譜定標', mastered: false }
+    ];
+
+    // =========================================================
+    // 2. 狀態管理與 localStorage 存取
+    // =========================================================
+    let cards = [];
+    let filteredCards = [];
+    let currentCategory = 'ALL';
+    let currentIndex = 0;
+    let isFlipped = false;
+    let confirmCallback = null;
+
+    function loadCards() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            cards = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('讀取本機資料失敗，使用預設題庫', e);
+      }
+      cards = DEFAULT_CARDS.map(c => ({ ...c }));
+      saveCards();
+    }
+
+    function saveCards() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+      } catch (e) {
+        showToast('儲存空間已滿或無法寫入本機儲存');
+      }
+    }
+
+    // 輕量 Toast 提示
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    // 自訂 Confirm 對話框
+    function openConfirm(title, msg, onOk) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      confirmCallback = onOk;
+      document.getElementById('modal-confirm').classList.remove('hidden');
+    }
+
+    // =========================================================
+    // 3. 翻牌背誦視圖更新
+    // =========================================================
+    function updateCounts() {
+      const all = cards.length;
+      const sub = cards.filter(c => c.category === CAT_SUB).length;
+      const reag = cards.filter(c => c.category === CAT_REAG).length;
+      const review = cards.filter(c => !c.mastered).length;
+      const mastered = all - review;
+
+      document.getElementById('count-all').textContent = all;
+      document.getElementById('count-sub').textContent = sub;
+      document.getElementById('count-reag').textContent = reag;
+      document.getElementById('count-review').textContent = review;
+      document.getElementById('mastered-text').textContent = `${mastered} / ${all}`;
+    }
+
+    function applyFilter(resetIndex = false) {
+      if (currentCategory === 'ALL') {
+        filteredCards = [...cards];
+      } else if (currentCategory === 'REVIEW') {
+        filteredCards = cards.filter(c => !c.mastered);
+      } else {
+        filteredCards = cards.filter(c => c.category === currentCategory);
+      }
+
+      if (resetIndex || currentIndex >= filteredCards.length) {
+        currentIndex = 0;
+      }
+      updateCounts();
+      renderStudyCard();
+    }
+
+    function setCategory(cat) {
+      currentCategory = cat;
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        const isActive = btn.dataset.cat === cat;
+        if (cat === 'REVIEW' && isActive) {
+          btn.className = 'cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-white shadow-sm';
+        } else if (btn.dataset.cat === 'REVIEW') {
+          btn.className = 'cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-white text-amber-600 border border-amber-200 hover:border-amber-400';
+        } else if (isActive) {
+          btn.className = 'cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm';
+        } else {
+          btn.className = 'cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-white text-slate-600 border border-slate-200 hover:border-emerald-300';
+        }
+      });
+      isFlipped = false;
+      document.getElementById('flashcard').classList.remove('is-flipped');
+      applyFilter(true);
+    }
+
+    function renderStudyCard() {
+      const container = document.getElementById('card-container');
+      const emptyState = document.getElementById('study-empty');
+      const progressText = document.getElementById('progress-text');
+      const progressBar = document.getElementById('progress-bar');
+
+      if (filteredCards.length === 0) {
+        container.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        emptyState.classList.add('flex');
+        progressText.textContent = '0 / 0';
+        progressBar.style.width = '0%';
+        return;
+      }
+
+      container.classList.remove('hidden');
+      emptyState.classList.add('hidden');
+      emptyState.classList.remove('flex');
+
+      const card = filteredCards[currentIndex];
+      const total = filteredCards.length;
+
+      // 更新進度條
+      progressText.textContent = `${currentIndex + 1} / ${total}`;
+      progressBar.style.width = `${((currentIndex + 1) / total) * 100}%`;
+
+      // 更新正面內容
+      document.getElementById('front-category').textContent = card.category;
+      document.getElementById('front-abbr').textContent = card.abbr;
+      document.getElementById('front-index').textContent = `#${String(currentIndex + 1).padStart(2, '0')}`;
+
+      const badge = document.getElementById('front-status-badge');
+      const btnMaster = document.getElementById('btn-toggle-master');
+      const textMaster = document.getElementById('text-master');
+
+      if (card.mastered) {
+        badge.classList.remove('hidden');
+        btnMaster.className = 'flex flex-col sm:flex-row items-center justify-center gap-1 py-3 px-2 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-800 font-semibold text-xs sm:text-sm shadow-sm active:scale-95 transition';
+        textMaster.textContent = '已熟練';
+      } else {
+        badge.classList.add('hidden');
+        btnMaster.className = 'flex flex-col sm:flex-row items-center justify-center gap-1 py-3 px-2 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 font-semibold text-xs sm:text-sm shadow-sm active:scale-95 transition';
+        textMaster.textContent = '標記熟練';
+      }
+
+      // 更新背面內容
+      document.getElementById('back-abbr').textContent = card.abbr;
+      document.getElementById('back-category').textContent = card.category === CAT_SUB ? '取代/保護/離去基' : '官能基與試劑';
+      document.getElementById('back-name').textContent = card.name || '（未填寫學名）';
+      document.getElementById('back-usage').textContent = card.usage || '（未填寫用途）';
+      document.getElementById('back-reaction').textContent = card.reaction || '（暫無特定人名反應）';
+    }
+
+    function flipCard() {
+      if (filteredCards.length === 0) return;
+      isFlipped = !isFlipped;
+      document.getElementById('flashcard').classList.toggle('is-flipped', isFlipped);
+    }
+
+    function nextCard() {
+      if (filteredCards.length === 0) return;
+      isFlipped = false;
+      document.getElementById('flashcard').classList.remove('is-flipped');
+      setTimeout(() => {
+        currentIndex = (currentIndex + 1) % filteredCards.length;
+        renderStudyCard();
+      }, 120);
+    }
+
+    function prevCard() {
+      if (filteredCards.length === 0) return;
+      isFlipped = false;
+      document.getElementById('flashcard').classList.remove('is-flipped');
+      setTimeout(() => {
+        currentIndex = (currentIndex - 1 + filteredCards.length) % filteredCards.length;
+        renderStudyCard();
+      }, 120);
+    }
+
+    function shuffleCards() {
+      if (filteredCards.length <= 1) return;
+      for (let i = filteredCards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [filteredCards[i], filteredCards[j]] = [filteredCards[j], filteredCards[i]];
+      }
+      currentIndex = 0;
+      isFlipped = false;
+      document.getElementById('flashcard').classList.remove('is-flipped');
+      renderStudyCard();
+      showToast('已隨機洗牌');
+    }
+
+    function toggleMaster() {
+      if (filteredCards.length === 0) return;
+      const target = filteredCards[currentIndex];
+      const orig = cards.find(c => c.id === target.id);
+      if (orig) {
+        orig.mastered = !orig.mastered;
+        target.mastered = orig.mastered;
+        saveCards();
+        updateCounts();
+        if (currentCategory === 'REVIEW' && orig.mastered) {
+          applyFilter(false);
+        } else {
+          renderStudyCard();
+        }
+        showToast(orig.mastered ? '已標記為熟練 ✓' : '已移回待複習');
+      }
+    }
+
+    // =========================================================
+    // 4. 管理與編輯視圖 (CRUD + 搜尋 + 匯入匯出)
+    // =========================================================
+    function renderManageList() {
+      const listEl = document.getElementById('manage-list');
+      const kw = document.getElementById('search-input').value.trim().toLowerCase();
+
+      const matched = cards.filter(c => {
+        if (!kw) return true;
+        return (
+          c.abbr.toLowerCase().includes(kw) ||
+          c.name.toLowerCase().includes(kw) ||
+          c.usage.toLowerCase().includes(kw) ||
+          (c.reaction && c.reaction.toLowerCase().includes(kw))
+        );
+      });
+
+      if (matched.length === 0) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-sm text-slate-400 border border-dashed border-slate-200">找不到符合「${escapeHtml(kw)}」的試劑卡片</div>`;
+        return;
+      }
+
+      listEl.innerHTML = matched.map(c => `
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs hover:border-emerald-300 transition flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2 mb-1">
+              <span class="text-base font-extrabold text-slate-900">${escapeHtml(c.abbr)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${c.category === CAT_SUB ? 'bg-emerald-50 text-emerald-700' : 'bg-teal-50 text-teal-700'}">
+                ${c.category === CAT_SUB ? '取代/保護/離去基' : '官能基與試劑'}
+              </span>
+              ${c.mastered ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">✓ 已熟練</span>' : ''}
+            </div>
+            <div class="text-xs font-semibold text-slate-700 mb-1">${escapeHtml(c.name)}</div>
+            <div class="text-xs text-slate-500 line-clamp-2 leading-relaxed">${escapeHtml(c.usage)}</div>
+            ${c.reaction ? `<div class="text-[11px] text-amber-700 font-medium mt-1.5">考點：${escapeHtml(c.reaction)}</div>` : ''}
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+            <button onclick="openEditModal(${c.id})" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-semibold text-slate-600 transition">編輯</button>
+            <button onclick="deleteCard(${c.id})" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-600 transition">刪除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function openAddModal() {
+      document.getElementById('modal-title').textContent = '新增試劑卡片';
+      document.getElementById('edit-id').value = '';
+      document.getElementById('edit-abbr').value = '';
+      document.getElementById('edit-category').value = CAT_REAG;
+      document.getElementById('edit-name').value = '';
+      document.getElementById('edit-usage').value = '';
+      document.getElementById('edit-reaction').value = '';
+      document.getElementById('modal-editor').classList.remove('hidden');
+    }
+
+    function openEditModal(id) {
+      const c = cards.find(item => item.id === id);
+      if (!c) return;
+      document.getElementById('modal-title').textContent = '編輯試劑卡片';
+      document.getElementById('edit-id').value = c.id;
+      document.getElementById('edit-abbr').value = c.abbr;
+      document.getElementById('edit-category').value = c.category;
+      document.getElementById('edit-name').value = c.name;
+      document.getElementById('edit-usage').value = c.usage;
+      document.getElementById('edit-reaction').value = c.reaction || '';
+      document.getElementById('modal-editor').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-editor').classList.add('hidden');
+    }
+
+    function deleteCard(id) {
+      const c = cards.find(item => item.id === id);
+      if (!c) return;
+      openConfirm('確定刪除這張卡片？', `即將刪除「${c.abbr}」，刪除後可透過還原預設找回內建資料。`, () => {
+        cards = cards.filter(item => item.id !== id);
+        saveCards();
+        renderManageList();
+        applyFilter(false);
+        showToast(`已刪除「${c.abbr}」`);
+      });
+    }
+
+    // 匯出 JSON 備份
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(cards, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `後中有機試劑卡備份_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已匯出 JSON 備份檔');
+    }
+
+    // 匯入 JSON 備份
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        try {
+          const data = JSON.parse(evt.target.result);
+          if (!Array.isArray(data) || !data.every(c => c.abbr && c.name)) {
+            showToast('檔案格式錯誤，請選擇正確的備份檔');
+            return;
+          }
+          cards = data.map((c, idx) => ({
+            id: c.id || Date.now() + idx,
+            category: c.category === CAT_SUB ? CAT_SUB : CAT_REAG,
+            abbr: String(c.abbr),
+            name: String(c.name),
+            usage: String(c.usage || ''),
+            reaction: String(c.reaction || ''),
+            mastered: Boolean(c.mastered)
+          }));
+          saveCards();
+          renderManageList();
+          applyFilter(true);
+          showToast(`成功匯入 ${cards.length} 筆試劑卡片`);
+        } catch (err) {
+          showToast('讀取 JSON 失敗，請確認檔案未損毀');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    // =========================================================
+    // 5. 事件綁定與觸控/鍵盤支援
+    // =========================================================
+    function initEvents() {
+      // 模式切換
+      const tabStudy = document.getElementById('tab-study');
+      const tabManage = document.getElementById('tab-manage');
+      const viewStudy = document.getElementById('view-study');
+      const viewManage = document.getElementById('view-manage');
+
+      tabStudy.addEventListener('click', () => {
+        tabStudy.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-emerald-700 shadow-sm';
+        tabManage.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-500 hover:text-slate-700';
+        viewStudy.classList.remove('hidden');
+        viewStudy.classList.add('flex');
+        viewManage.classList.add('hidden');
+        viewManage.classList.remove('flex');
+        applyFilter(false);
+      });
+
+      tabManage.addEventListener('click', () => {
+        tabManage.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-emerald-700 shadow-sm';
+        tabStudy.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-500 hover:text-slate-700';
+        viewManage.classList.remove('hidden');
+        viewManage.classList.add('flex');
+        viewStudy.classList.add('hidden');
+        viewStudy.classList.remove('flex');
+        renderManageList();
+      });
+
+      // 分類按鈕
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => setCategory(btn.dataset.cat));
+      });
+
+      // 翻牌與控制按鈕
+      document.getElementById('card-container').addEventListener('click', flipCard);
+      document.getElementById('btn-prev').addEventListener('click', prevCard);
+      document.getElementById('btn-next').addEventListener('click', nextCard);
+      document.getElementById('btn-shuffle').addEventListener('click', shuffleCards);
+      document.getElementById('btn-toggle-master').addEventListener('click', toggleMaster);
+
+      // 手機左右滑動切卡
+      let touchStartX = 0;
+      let touchStartY = 0;
+      const cardEl = document.getElementById('card-container');
+      cardEl.addEventListener('touchstart', e => {
+        touchStartX = e.changedTouches[0].screenX;
+        touchStartY = e.changedTouches[0].screenY;
+      }, { passive: true });
+      cardEl.addEventListener('touchend', e => {
+        const dx = e.changedTouches[0].screenX - touchStartX;
+        const dy = e.changedTouches[0].screenY - touchStartY;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          if (dx < 0) nextCard();
+          else prevCard();
+        }
+      }, { passive: true });
+
+      // 鍵盤快捷鍵（空白鍵翻牌、左右方向鍵切換）
+      document.addEventListener('keydown', e => {
+        if (!document.getElementById('modal-editor').classList.contains('hidden')) return;
+        if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
+        if (viewStudy.classList.contains('hidden')) return;
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          flipCard();
+        } else if (e.code === 'ArrowRight') {
+          e.preventDefault();
+          nextCard();
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          prevCard();
+        }
+      });
+
+      // 管理介面事件
+      document.getElementById('search-input').addEventListener('input', renderManageList);
+      document.getElementById('btn-open-add').addEventListener('click', openAddModal);
+      document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+      document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
+      document.getElementById('btn-export').addEventListener('click', exportJSON);
+      document.getElementById('input-import').addEventListener('change', importJSON);
+
+      document.getElementById('btn-reset-data').addEventListener('click', () => {
+        openConfirm('還原預設 98 筆題庫？', '這會清除你目前的自訂修改與熟練度紀錄，恢復成講義初始內容。', () => {
+          cards = DEFAULT_CARDS.map(c => ({ ...c }));
+          saveCards();
+          renderManageList();
+          applyFilter(true);
+          showToast('已還原為預設 98 筆試劑卡片');
+        });
+      });
+
+      // 編輯表單送出
+      document.getElementById('editor-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const idVal = document.getElementById('edit-id').value;
+        const abbr = document.getElementById('edit-abbr').value.trim();
+        const category = document.getElementById('edit-category').value;
+        const name = document.getElementById('edit-name').value.trim();
+        const usage = document.getElementById('edit-usage').value.trim();
+        const reaction = document.getElementById('edit-reaction').value.trim();
+
+        if (idVal) {
+          const idx = cards.findIndex(c => c.id === Number(idVal));
+          if (idx !== -1) {
+            cards[idx] = { ...cards[idx], abbr, category, name, usage, reaction };
+            showToast(`已更新「${abbr}」`);
+          }
+        } else {
+          cards.unshift({
+            id: Date.now(),
+            category,
+            abbr,
+            name,
+            usage,
+            reaction,
+            mastered: false
+          });
+          showToast(`已新增「${abbr}」`);
+        }
+
+        saveCards();
+        closeModal();
+        renderManageList();
+        applyFilter(false);
+      });
+
+      // Confirm 對話框按鈕
+      document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+        document.getElementById('modal-confirm').classList.add('hidden');
+        confirmCallback = null;
+      });
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        document.getElementById('modal-confirm').classList.add('hidden');
+        if (typeof confirmCallback === 'function') confirmCallback();
+        confirmCallback = null;
+      });
+    }
+
+    // 啟動應用程式
+    loadCards();
+    initEvents();
+    applyFilter(true);
+  </script>
+</body>
+</html>
