@@ -128,7 +128,7 @@
     <!-- ==================== 翻牌背誦模式 ==================== -->
     <section id="view-study" class="flex-1 flex flex-col">
       <!-- 分類篩選膠囊 -->
-      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-3">
+      <div id="category-filters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-3">
         <button data-cat="ALL" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm">
           全部 (<span id="count-all">0</span>)
         </button>
@@ -137,6 +137,9 @@
         </button>
         <button data-cat="官能基與反應試劑" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-white text-slate-600 border border-slate-200 hover:border-emerald-300">
           官能基與試劑 (<span id="count-reag">0</span>)
+        </button>
+        <button data-cat="EXTRA" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-white text-slate-600 border border-slate-200 hover:border-emerald-300">
+          進階反應/檢驗 (<span id="count-extra">0</span>)
         </button>
         <button data-cat="REVIEW" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-white text-amber-600 border border-amber-200 hover:border-amber-400">
           待複習 (<span id="count-review">0</span>)
@@ -606,16 +609,21 @@
     // =========================================================
     // 3. 翻牌背誦視圖更新
     // =========================================================
+    function isExtraCategory(cat) {
+      return cat !== CAT_SUB && cat !== CAT_REAG;
+    }
     function updateCounts() {
       const all = cards.length;
       const sub = cards.filter(c => c.category === CAT_SUB).length;
       const reag = cards.filter(c => c.category === CAT_REAG).length;
+      const extra = cards.filter(c => isExtraCategory(c.category)).length;
       const review = cards.filter(c => !c.mastered).length;
-      const mastered = all - review;
+      const mastered = cards.filter(c => c.mastered).length;
 
       document.getElementById('count-all').textContent = all;
       document.getElementById('count-sub').textContent = sub;
       document.getElementById('count-reag').textContent = reag;
+      document.getElementById('count-extra').textContent = extra;
       document.getElementById('count-review').textContent = review;
       document.getElementById('mastered-text').textContent = `${mastered} / ${all}`;
     }
@@ -625,6 +633,8 @@
         filteredCards = [...cards];
       } else if (currentCategory === 'REVIEW') {
         filteredCards = cards.filter(c => !c.mastered);
+      } else if (currentCategory === 'EXTRA') {
+        filteredCards = cards.filter(c => isExtraCategory(c.category));
       } else {
         filteredCards = cards.filter(c => c.category === currentCategory);
       }
@@ -640,21 +650,20 @@
       currentCategory = cat;
       document.querySelectorAll('.cat-btn').forEach(btn => {
         const isActive = btn.dataset.cat === cat;
-        if (cat === 'REVIEW' && isActive) {
-          btn.className = 'cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-white shadow-sm';
-        } else if (btn.dataset.cat === 'REVIEW') {
-          btn.className = 'cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-white text-amber-600 border border-amber-200 hover:border-amber-400';
-        } else if (isActive) {
-          btn.className = 'cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm';
+        if (btn.dataset.cat === 'REVIEW') {
+          btn.className = isActive
+            ? 'cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-white shadow-sm'
+            : 'cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-white text-amber-600 border border-amber-200 hover:border-amber-400';
         } else {
-          btn.className = 'cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-white text-slate-600 border border-slate-200 hover:border-emerald-300';
+          btn.className = isActive
+            ? 'cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm'
+            : 'cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-white text-slate-600 border border-slate-200 hover:border-emerald-300';
         }
       });
       isFlipped = false;
       document.getElementById('flashcard').classList.remove('is-flipped');
       applyFilter(true);
     }
-
     function renderStudyCard() {
       const container = document.getElementById('card-container');
       const emptyState = document.getElementById('study-empty');
