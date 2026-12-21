@@ -930,12 +930,12 @@
       document.getElementById('input-import').addEventListener('change', importJSON);
 
       document.getElementById('btn-reset-data').addEventListener('click', () => {
-        openConfirm('還原預設 98 筆題庫？', '這會清除你目前的自訂修改與熟練度紀錄，恢復成講義初始內容。', () => {
+        openConfirm('還原預設的題庫？', '這會清除你目前的自訂修改與熟練度紀錄，恢復成講義初始內容。', () => {
           cards = DEFAULT_CARDS.map(c => ({ ...c }));
           saveCards();
           renderManageList();
           applyFilter(true);
-          showToast('已還原為預設 98 筆試劑卡片');
+          showToast('已還原為預設的題庫');
         });
       });
 
