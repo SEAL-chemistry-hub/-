@@ -768,8 +768,18 @@
     // =========================================================
     // 4. 管理與編輯視圖 (CRUD + 搜尋 + 匯入匯出)
     // =========================================================
+    const CATEGORY_BADGE_MAP = {
+      '取代基、保護基與離去基': 'bg-emerald-50 text-emerald-700',
+      '官能基與反應試劑': 'bg-teal-50 text-teal-700',
+      '烯／炔加成與氧化': 'bg-sky-50 text-sky-700',
+      '還原與氫化': 'bg-indigo-50 text-indigo-700',
+      '芳香族親電取代 (SEAr)': 'bg-violet-50 text-violet-700',
+      '芳香族親核取代': 'bg-purple-50 text-purple-700',
+      '重氮鹽轉換': 'bg-amber-50 text-amber-700',
+      '定性檢驗': 'bg-rose-50 text-rose-700'
+    };
     function renderManageList() {
-      const listEl = document.getElementById('manage-list');
+const listEl = document.getElementById('manage-list');
       const kw = document.getElementById('search-input').value.trim().toLowerCase();
 
       const matched = cards.filter(c => {
@@ -787,37 +797,29 @@
         return;
       }
 
-      listEl.innerHTML = matched.map(c => `
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs hover:border-emerald-300 transition flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-2 mb-1">
-              <span class="text-base font-extrabold text-slate-900">${escapeHtml(c.abbr)}</span>
-              const CATEGORY_BADGE_MAP = {
-  '取代基、保護基與離去基': 'bg-emerald-50 text-emerald-700',
-  '官能基與反應試劑': 'bg-teal-50 text-teal-700',
-  '烯／炔加成與氧化': 'bg-sky-50 text-sky-700',
-  '還原與氫化': 'bg-indigo-50 text-indigo-700',
-  '芳香族親電取代 (SEAr)': 'bg-violet-50 text-violet-700',
-  '芳香族親核取代': 'bg-purple-50 text-purple-700',
-  '重氮鹽轉換': 'bg-amber-50 text-amber-700',
-  '定性檢驗': 'bg-rose-50 text-rose-700'
-};
-const badgeClass = CATEGORY_BADGE_MAP[c.category] || 'bg-slate-100 text-slate-700';
-              </span>
-              ${c.mastered ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeClass}">
-  ${escapeHtml(c.category || '未分類')}
-</span>' : ''}
+      listEl.innerHTML = matched.map(c => {
+        const badgeClass = CATEGORY_BADGE_MAP[c.category] || 'bg-slate-100 text-slate-700';
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs hover:border-emerald-300 transition flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                <span class="text-base font-extrabold text-slate-900">${escapeHtml(c.abbr)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeClass}">
+                  ${escapeHtml(c.category || '未分類')}
+                </span>
+                ${c.mastered ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">✓ 已熟練</span>' : ''}
+              </div>
+              <div class="text-xs font-semibold text-slate-700 mb-1">${escapeHtml(c.name)}</div>
+              <div class="text-xs text-slate-500 line-clamp-2 leading-relaxed">${escapeHtml(c.usage)}</div>
+              ${c.reaction ? `<div class="text-[11px] text-amber-700 font-medium mt-1.5">考點：${escapeHtml(c.reaction)}</div>` : ''}
             </div>
-            <div class="text-xs font-semibold text-slate-700 mb-1">${escapeHtml(c.name)}</div>
-            <div class="text-xs text-slate-500 line-clamp-2 leading-relaxed">${escapeHtml(c.usage)}</div>
-            ${c.reaction ? `<div class="text-[11px] text-amber-700 font-medium mt-1.5">考點：${escapeHtml(c.reaction)}</div>` : ''}
+            <div class="flex items-center gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+              <button onclick="openEditModal(${c.id})" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-semibold text-slate-600 transition">編輯</button>
+              <button onclick="deleteCard(${c.id})" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-600 transition">刪除</button>
+            </div>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-            <button onclick="openEditModal(${c.id})" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-semibold text-slate-600 transition">編輯</button>
-            <button onclick="deleteCard(${c.id})" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-600 transition">刪除</button>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function escapeHtml(str) {
